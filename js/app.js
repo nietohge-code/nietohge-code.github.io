@@ -127,6 +127,7 @@
     let P = 700;                    // perspective = radius: camera at the centre
     let cardH = 240, gap = 20, cull = 1.1, pxPerCard = 190;
     let centres = [], total = 1;    // arc position (px) of each card's centre; cards have their own widths
+    let rows = 1, rowH = 240, ys = []; // horizontal-only views stack two offset rows to fill the screen
     let pos = 0;                    // ring position, in cards
     let vel = 0;                    // cards per second (user-driven part)
     let dir = 1;                    // idle drift direction, follows the last input
@@ -157,12 +158,33 @@
     // banners (wider than 2:1, e.g. 1920x600) keep their real shape so text is never cropped
     const widthOf = (item) => {
       const r = item.width && item.height ? item.width / item.height : 0;
-      return Math.round(cardH * (r > 2 ? Math.min(r, 4) : SHAPE[formatOf(item)]));
+      return Math.round(rowH * (r > 2 ? Math.min(r, 4) : SHAPE[formatOf(item)]));
     };
     function layout() {
-      let x = 0;
-      centres = list.map((item) => { const w = widthOf(item); const c = x + w / 2; x += w + gap; return c; });
-      total = Math.max(1, x);
+      rows = list.length > 3 && list.every((i) => formatOf(i) === "wide") ? 2 : 1;
+      rowH = rows === 2 ? Math.round((cardH * 1.3 - gap) / 2) : cardH;
+      if (rows === 1) {
+        let x = 0;
+        centres = list.map((item) => { const w = widthOf(item); const c = x + w / 2; x += w + gap; return c; });
+        ys = list.map(() => 0);
+        total = Math.max(1, x);
+      } else {
+        // each piece goes to the shorter row; the lower row starts half a card later
+        const acc = [0, Math.round(rowH * 0.9)];
+        const placed = list.map((item) => {
+          const r = acc[0] <= acc[1] ? 0 : 1, w = widthOf(item), c = acc[r] + w / 2;
+          acc[r] += w + gap;
+          return { item, c, r, y: (r ? 1 : -1) * (rowH + gap) / 2 };
+        });
+        // stretch the shorter row so both rows close the lap together (no hole at the seam)
+        total = Math.max(1, acc[0], acc[1]);
+        acc[1] -= Math.round(rowH * 0.9);
+        placed.forEach((p) => { if (p.r === 1) p.c = rowH * 0.9 + (p.c - rowH * 0.9) * total / Math.max(1, acc[1]); else p.c *= total / Math.max(1, acc[0]); });
+        placed.sort((a, b) => a.c - b.c);
+        list = placed.map((p) => p.item);
+        centres = placed.map((p) => p.c);
+        ys = placed.map((p) => p.y);
+      }
       pxPerCard = list.length ? total / list.length : cardH;
     }
     const mod = (k) => ((k % list.length) + list.length) % list.length;
@@ -182,13 +204,14 @@
         draggable: "false",
       }, [media, item.ai ? aiBadge() : null]);
       const w = widthOf(item);
-      a.style.width = w + "px"; a.style.height = cardH + "px";
-      a.style.left = -w / 2 + "px"; a.style.top = -cardH / 2 + "px";
+      a.style.width = w + "px"; a.style.height = rowH + "px";
+      a.style.left = -w / 2 + "px"; a.style.top = -rowH / 2 + ys[mod(k)] + "px";
       a.addEventListener("click", (e) => {
         e.preventDefault();
-        if (suppressClick) return;
+        if (e.detail || suppressClick) return; // pointer clicks are resolved in pointerup (3D hit-testing misses side cards)
         onOpen(item.id, a);
       });
+      a._open = () => onOpen(item.id, a);
       a.addEventListener("focus", () => { seek = k; kick(); });
       // keep DOM order = ring order so Tab moves card by card
       let before = null;
@@ -322,8 +345,20 @@
       drag.v = drag.v * 0.4 + (-d / pxPerCard / dts) * 0.6;
       kick();
     });
-    const endDrag = () => {
+    // find the card under the pointer from its projected box, nearest the front first
+    function cardAt(x, y) {
+      let best = null, bt = 9;
+      live.forEach((rec, k) => {
+        const r = rec.a.getBoundingClientRect();
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+        const t = Math.abs(centreOf(k) - posPx());
+        if (best == null || t < bt) { best = rec.a; bt = t; }
+      });
+      return best;
+    }
+    const endDrag = (e) => {
       if (!drag) return;
+      if (e && e.type === "pointerup" && !drag.axis && !paused) { const c = cardAt(e.clientX, e.clientY); if (c) c._open(); }
       if (!reduced && drag.axis) vel = performance.now() - drag.t > 90 ? 0 : Math.max(-28, Math.min(28, drag.v));
       drag = null;
       wheelAcc = 0;
