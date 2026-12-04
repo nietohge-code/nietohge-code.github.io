@@ -726,7 +726,7 @@
 
     let data;
     try {
-      const res = await fetch("assets/manifest.json", { cache: "no-cache" });
+      const res = await fetch("assets/manifest.json?v=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       data = await res.json();
     } catch (err) {
