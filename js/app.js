@@ -421,7 +421,9 @@
         full: item.full, youtube: item.youtube, main: true,
       };
       const g = Array.isArray(item.gallery) ? item.gallery.filter((x) => x && x.src) : [];
-      return [main, ...g];
+      // the gallery often repeats the main asset: skip anything with the same file
+      const seen = new Set([item.src, item.full].filter(Boolean));
+      return [main, ...g.filter((x) => !seen.has(x.src) && !seen.has(x.full) && (seen.add(x.src), true))];
     }
 
     function showAsset(asset, item) {
