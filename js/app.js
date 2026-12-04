@@ -154,7 +154,11 @@
       layout();
     }
 
-    const widthOf = (item) => Math.round(cardH * SHAPE[formatOf(item)]);
+    // banners (wider than 2:1, e.g. 1920x600) keep their real shape so text is never cropped
+    const widthOf = (item) => {
+      const r = item.width && item.height ? item.width / item.height : 0;
+      return Math.round(cardH * (r > 2 ? Math.min(r, 4) : SHAPE[formatOf(item)]));
+    };
     function layout() {
       let x = 0;
       centres = list.map((item) => { const w = widthOf(item); const c = x + w / 2; x += w + gap; return c; });
