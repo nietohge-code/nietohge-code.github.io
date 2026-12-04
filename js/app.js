@@ -162,7 +162,7 @@
     };
     function layout() {
       rows = list.length > 3 && list.every((i) => formatOf(i) === "wide") ? 2 : 1;
-      rowH = rows === 2 ? Math.round((cardH * 1.3 - gap) / 2) : cardH;
+      rowH = rows === 2 ? Math.round(cardH * 0.47) : cardH;
       if (rows === 1) {
         let x = 0;
         centres = list.map((item) => { const w = widthOf(item); const c = x + w / 2; x += w + gap; return c; });
@@ -274,7 +274,7 @@
         const ae = document.activeElement;
         const holding = ae !== ring && ring.contains(ae) && ae.matches(":focus-visible"); // keyboard user parked on a card
         const idle = reduced || holding ? 0 : IDLE * dir * (1 - hover * 0.8);
-        pos += (idle + vel) * dt;
+        pos += (idle + vel) * dt * rows; // two rows hold twice the cards per metre: keep the same on-screen speed
       }
       render();
       const moving = !reduced || vel || drag || seek != null || unfold < 1;
