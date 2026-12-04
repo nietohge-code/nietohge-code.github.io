@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gino Nieto — Graphic Design &amp; Motion</title>
+  <meta name="description" content="Portfolio of Gino Nieto, graphic designer and motion designer. Posters, identities, layouts and moving image.">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Gino Nieto — Graphic Design &amp; Motion">
+  <meta property="og:description" content="Portfolio of Gino Nieto, graphic designer and motion designer.">
+  <meta property="og:image" content="assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/bricolage-latin.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/manifest.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#ring">Skip to the work</a>
+
+  <header class="top">
+    <a class="mark" href="./" aria-label="Gino Nieto, home">GN</a>
+    <nav class="contact" aria-label="Contact">
+      <a class="contact-mail" data-site="email-link" href="mailto:nietoh.ge@gmail.com"><span class="long" data-site="email">nietoh.ge@gmail.com</span><span class="short">Email</span></a>
+      <a data-site="linkedin-link" href="https://www.linkedin.com/in/ginonieto/" rel="noopener" target="_blank">LinkedIn</a>
+    </nav>
+    <button type="button" class="sound-btn off" id="sound-btn" aria-label="Sound settings" aria-expanded="false" aria-controls="sound-panel">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="intro">
+      <h1 class="title"><span class="line"><span data-site="name">Gino Nieto</span></span></h1>
+      <p class="sub"><span class="sub-tag" data-site="tagline">Graphic Design &amp; Motion</span><span class="sub-hint" id="hint">Scroll to spin the wheel. Click any piece to open it.</span></p>
+    </div>
+
+    <div class="ring" id="ring" tabindex="-1" aria-roledescription="carousel" aria-label="All work. Scroll, drag or use the arrow keys to spin.">
+      <div class="ring-track" id="ring-track"></div>
+    </div>
+
+    <div class="bottom">
+      <div class="filters" role="group" aria-label="Filter work">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">All <sup data-count="all"></sup></button>
+        <button type="button" class="chip" data-filter="story" aria-pressed="false"><i class="shape story" aria-hidden="true"></i>Stories <sup data-count="story"></sup></button>
+        <button type="button" class="chip" data-filter="feed" aria-pressed="false"><i class="shape feed" aria-hidden="true"></i>Feed <sup data-count="feed"></sup></button>
+        <button type="button" class="chip" data-filter="wide" aria-pressed="false"><i class="shape wide" aria-hidden="true"></i>Horizontal <sup data-count="wide"></sup></button>
+      </div>
+      <p class="copy">&copy; <span id="year">2026</span> <span data-site="name">Gino Nieto</span></p>
+    </div>
+  </main>
+
+  <div class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+    <div class="detail-backdrop" data-close></div>
+    <div class="detail-panel">
+      <div class="detail-media">
+        <div class="detail-stage" id="d-stage"></div>
+        <div class="detail-strip" id="d-strip" aria-label="Project images"></div>
+      </div>
+      <aside class="detail-info">
+        <p class="d-cat" id="d-cat"></p>
+        <h2 class="d-title" id="d-title"></h2>
+        <p class="d-desc" id="d-desc"></p>
+        <dl class="d-meta" id="d-meta"></dl>
+        <div class="d-nav">
+          <button type="button" class="d-btn" id="d-prev" aria-label="Previous piece">Previous</button>
+          <span class="d-count" id="d-count" aria-live="polite"></span>
+          <button type="button" class="d-btn" id="d-next" aria-label="Next piece">Next</button>
+        </div>
+      </aside>
+      <button type="button" class="detail-close" id="d-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="sound-panel" id="sound-panel" role="dialog" aria-label="Sound settings" hidden>
+    <p class="sp-title">Settings</p>
+    <button type="button" class="sp-mute" id="sound-mute" role="switch" aria-checked="false"><span class="sp-knob" aria-hidden="true"></span><span class="lbl">Sound off</span></button>
+    <label class="sp-vol"><span>Volume</span><input type="range" id="sound-vol" min="0" max="100" step="1" value="70"></label>
+    <p class="sp-note">Remembered for your next visit.</p>
+  </div>
+  <div class="sound-toast" id="sound-toast" role="status" aria-live="polite">
+    <span>Sound is off. Turn it up in settings.</span>
+    <button type="button" id="sound-toast-btn">Settings</button>
+  </div>
+
+  <noscript><p class="noscript">This portfolio needs JavaScript to show the work. Contact: nietoh.ge@gmail.com</p></noscript>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
