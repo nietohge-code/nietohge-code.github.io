@@ -465,3 +465,6 @@ button { font: inherit; color: inherit; }
   .sound-panel { animation: none; }
   .sound-toast { transition: opacity 0.2s; transform: translate(-50%, 0); }
 }
+
+.chip-sep { width: 1px; align-self: stretch; margin: 6px 4px; background: rgba(255,255,255,0.18); }
+@media (max-width: 600px) { .filters { flex-wrap: wrap; justify-content: center; } }

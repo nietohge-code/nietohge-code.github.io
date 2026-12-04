@@ -65,7 +65,7 @@
   /* Video budget: at most MAX videos play at once, best-placed first.   */
   /* ------------------------------------------------------------------ */
   const Videos = (() => {
-    const MAX = 6;
+    const MAX = 12;
     const scores = new Map(); // video -> score (0 = not wanted)
     let suspended = false;
     let queued = false;
@@ -98,7 +98,7 @@
     const alt = item.title || "Work sample";
     if (item.type === "video" && !reduced) {
       return el("video", {
-        muted: true, playsInline: true, loop: true, preload: "none",
+        muted: true, playsInline: true, loop: true, preload: eager ? "auto" : "none",
         poster: item.poster || null, src: item.src,
         "aria-hidden": "true", tabindex: "-1", disablePictureInPicture: true,
       });
@@ -146,7 +146,7 @@
       P = phone ? vw * 0.9 : vw * 0.46;
       cardH = Math.round(front * 1.3);   // every card shares this height; width follows its format
       gap = Math.round(front * 0.1);
-      cull = Math.min(1.25, Math.atan((vw / 2 + cardH * 1.6) / P));
+      cull = Math.min(1.3, Math.atan((vw / 2 + cardH * 2.2) / P));
       ring.style.perspective = P.toFixed(1) + "px";
       const ringY = 0.6;
       ring.style.perspectiveOrigin = `50% ${ringY * 100}%`;
@@ -223,7 +223,7 @@
         const z = (1 - Math.cos(t)) * P;          // sides come towards the camera
         rec.a.style.transform =
           `translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${(-t * 57.29578).toFixed(2)}deg)`;
-        if (rec.video) Videos.set(rec.video, !paused && at < 0.42 ? Math.round((1 - at) * 20) / 20 + 0.01 : 0);
+        if (rec.video) Videos.set(rec.video, !paused ? Math.round((1.5 - at) * 20) / 20 + 0.01 : 0); // plays from before it enters until after it leaves
       }
       if (!reduced && unfold < 1) ring.style.opacity = Math.min(1, unfold * 2.5).toFixed(3);
       else if (ring.style.opacity) ring.style.opacity = "";
@@ -281,10 +281,10 @@
       const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * unit;
       if (reduced) {
         wheelAcc += d;
-        if (Math.abs(wheelAcc) >= 60) { impulse(Math.sign(wheelAcc)); wheelAcc = 0; }
+        if (Math.abs(wheelAcc) >= 60) { impulse(-Math.sign(wheelAcc)); wheelAcc = 0; }
         return;
       }
-      impulse(d * 0.014);            // wheel down -> spin right, up -> left
+      impulse(-d * 0.014);           // wheel down -> spin left, up -> right
     }, { passive: false });
 
     // drag / swipe: horizontal follows the finger, vertical maps like the wheel
@@ -337,19 +337,32 @@
       const k = e.key;
       if (k === "ArrowDown" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowLeft") {
         e.preventDefault();
-        if (reduced) { impulse(k === "ArrowDown" || k === "ArrowRight" ? 1 : -1); return; }
+        const fwd = k === "ArrowRight" || k === "ArrowUp";
+        if (reduced) { impulse(fwd ? 1 : -1); return; }
         // a key press nudges roughly one card
-        impulse(k === "ArrowDown" || k === "ArrowRight" ? 2.6 : -2.6);
+        impulse(fwd ? 2.6 : -2.6);
       }
     });
 
     document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
-    let rw = window.innerWidth, rh = window.innerHeight;
+    let rw = window.innerWidth, rh = window.innerHeight, rt = 0;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
     window.addEventListener("resize", () => {
-      if (Math.abs(window.innerWidth - rw) < 2 && Math.abs(window.innerHeight - rh) < 80) return; // ignore URL-bar jitter
+      if (coarse && Math.abs(window.innerWidth - rw) < 2 && Math.abs(window.innerHeight - rh) < 80) return; // ignore phone URL-bar jitter
       rw = window.innerWidth; rh = window.innerHeight;
-      measure(); render(); kick();
+      cancelAnimationFrame(rt);
+      rt = requestAnimationFrame(() => {
+        const keep = list.length ? posPx() / total : 0;   // stay on the same piece
+        clear(); measure();
+        if (list.length) pos = posToIndex(keep * total);
+        render(); kick();
+      });
     });
+    // inverse of posPx for the first lap: arc px -> fractional card index
+    function posToIndex(px) {
+      for (let i = 0; i < centres.length - 1; i++) if (px <= centres[i + 1]) return i + Math.max(0, (px - centres[i]) / (centres[i + 1] - centres[i]));
+      return centres.length - 1;
+    }
 
     function clear() {
       live.forEach((rec) => { if (rec.video) Videos.drop(rec.video); rec.a.remove(); });
@@ -694,8 +707,10 @@
       ordered = [...first, ...interleave(items.filter((i) => !firstSet.has(i)))];
     }
 
-    for (const k of ["all", "story", "feed", "wide"]) {
-      const n = k === "all" ? items.length : items.filter((i) => formatOf(i) === k).length;
+    const kindOf = (i) => (i.type === "video" ? "video" : "graphic");
+    const match = (i, k) => (k === "video" || k === "graphic" ? kindOf(i) === k : formatOf(i) === k);
+    for (const k of ["all", "graphic", "video", "story", "feed", "wide"]) {
+      const n = k === "all" ? items.length : items.filter((i) => match(i, k)).length;
       const s = document.querySelector(`[data-count="${k}"]`);
       if (s) s.textContent = n;
       // a format with nothing in it gets no button
@@ -712,11 +727,19 @@
     });
 
     const chips = [...document.querySelectorAll(".chip")];
+    // two independent filters: kind (graphics / videos) and format. "All" clears both;
+    // clicking an active chip turns it off.
+    const sel = { kind: null, fmt: null };
+    const groupOf = (f) => (f === "graphic" || f === "video" ? "kind" : "fmt");
     chips.forEach((c) => c.addEventListener("click", () => {
-      if (c.getAttribute("aria-pressed") === "true") return;
-      chips.forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
       const f = c.dataset.filter;
-      ring.setItems(f === "all" ? ordered : ordered.filter((i) => formatOf(i) === f), true);
+      if (f === "all") { if (!sel.kind && !sel.fmt) return; sel.kind = sel.fmt = null; }
+      else { const g = groupOf(f); sel[g] = sel[g] === f ? null : f; }
+      chips.forEach((x) => {
+        const xf = x.dataset.filter;
+        x.setAttribute("aria-pressed", String(xf === "all" ? !sel.kind && !sel.fmt : sel[groupOf(xf)] === xf));
+      });
+      ring.setItems(ordered.filter((i) => (!sel.kind || kindOf(i) === sel.kind) && (!sel.fmt || formatOf(i) === sel.fmt)), true);
     }));
 
     ring.setItems(ordered, false);
