@@ -662,16 +662,16 @@
 
   const validItem = (i) => i && !i.hidden && typeof i.id === "string" && i.src && (i.type === "image" || i.type === "video");
 
-  // Alternate stills and videos so the wheel never runs a long stretch of one kind.
+  // Spread videos evenly among stills (proportional merge), keeping each kind's own order.
   function interleave(items) {
     const img = items.filter((i) => i.type !== "video");
     const vid = items.filter((i) => i.type === "video");
-    const out = [];
-    let a = 0, b = 0, turn = img.length >= vid.length ? 0 : 1;
-    while (a < img.length || b < vid.length) {
-      if ((turn === 0 && a < img.length) || b >= vid.length) out.push(img[a++]);
-      else out.push(vid[b++]);
-      turn ^= 1;
+    const out = [], n = items.length;
+    let a = 0, b = 0;
+    for (let k = 1; k <= n; k++) {
+      const wantVid = Math.round((k * vid.length) / n) > b;
+      if ((wantVid && b < vid.length) || a >= img.length) out.push(vid[b++]);
+      else out.push(img[a++]);
     }
     return out;
   }
@@ -741,7 +741,7 @@
 
     // Order set in the admin panel is used as-is. Otherwise `hero` picks which pieces come first
     // and the rest alternate stills and videos. Every visible item is on the wheel.
-    let ordered = items;
+    let ordered = interleave(items);
     if (data.order !== "manual") {
       const first = (data.hero || []).map((id) => byId.get(id)).filter(Boolean);
       const firstSet = new Set(first);
@@ -780,7 +780,7 @@
         const xf = x.dataset.filter;
         x.setAttribute("aria-pressed", String(xf === "all" ? !sel.kind && !sel.fmt : sel[groupOf(xf)] === xf));
       });
-      ring.setItems(ordered.filter((i) => (!sel.kind || kindOf(i) === sel.kind) && (!sel.fmt || formatOf(i) === sel.fmt)), true);
+      ring.setItems(interleave(ordered.filter((i) => (!sel.kind || kindOf(i) === sel.kind) && (!sel.fmt || formatOf(i) === sel.fmt))), true);
     }));
 
     ring.setItems(ordered, false);
