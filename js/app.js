@@ -545,7 +545,7 @@
       if (!item) return false;
       clearTimeout(closeTimer);
       seq = (list || getList()).map((i) => i.id);
-      if (!seq.includes(id)) seq = [...byId.keys()];
+      if (!seq.includes(id)) seq = [id];
       if (!isOpen) {
         opener = from || document.activeElement;
         isOpen = true;
@@ -736,8 +736,10 @@
     }
 
     fillSite(data.site);
-    const items = (data.items || []).filter(validItem);
-    const byId = new Map(items.map((i) => [i.id, i]));
+    // `unlisted` pieces open from their direct link (#work/id) but stay off the wheel and the counts.
+    const all = (data.items || []).filter(validItem);
+    const items = all.filter((i) => !i.unlisted);
+    const byId = new Map(all.map((i) => [i.id, i]));
 
     // Order set in the admin panel is used as-is. Otherwise `hero` picks which pieces come first
     // and the rest alternate stills and videos. Every visible item is on the wheel.
