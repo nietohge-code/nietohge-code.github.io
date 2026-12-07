@@ -54,6 +54,7 @@
       // the native controls also change the sound; remember that too
       watch(video) {
         video.addEventListener("volumechange", () => {
+          if (video._quiet) { video._quiet = false; return; } // muted by us as a fallback, not by the visitor
           if (Math.abs(video.volume - vol) > 0.005 || video.muted !== muted) { vol = video.volume; muted = video.muted; save(); }
         });
       },
@@ -111,6 +112,11 @@
   }
   const aiBadge = () => el("span", { class: "ai-badge", title: "Made with AI", "aria-hidden": "true" }, [el("span", { class: "ai-star", text: "✦" }), "AI"]);
   // `muted` must also be set as an attribute for some browsers to allow autoplay.
+  // Removing a <video> from the page does not stop it: it keeps its decoder and keeps downloading
+  // until garbage collection. Enough of those and new videos can no longer start. Release explicitly.
+  const releaseVideos = (root) => root && root.querySelectorAll("video").forEach((v) => {
+    try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
+  });
   const fixMuted = (v) => { if (v && v.tagName === "VIDEO") { v.muted = true; v.setAttribute("muted", ""); } };
 
   /* ------------------------------------------------------------------ */
@@ -404,7 +410,7 @@
     }
 
     function clear() {
-      live.forEach((rec) => { if (rec.video) Videos.drop(rec.video); rec.a.remove(); });
+      live.forEach((rec) => { if (rec.video) { Videos.drop(rec.video); rec.video.removeAttribute("src"); rec.video.load(); } rec.a.remove(); });
       live.clear();
     }
 
@@ -462,6 +468,7 @@
     }
 
     function showAsset(asset, item) {
+      releaseVideos(stage);
       stage.textContent = "";
       hooks.soundNotice(false);
       const frame = el("div", { class: "stage-frame" });
@@ -492,7 +499,15 @@
           Sound.watch(node);
           if (Sound.muted || Sound.vol === 0) hooks.soundNotice();
         }
-        if (!reduced) { const p = node.play && node.play(); if (p && p.catch) p.catch(() => {}); }
+        if (!reduced) {
+          const p = node.play && node.play();
+          if (p && p.catch) p.catch((err) => {
+            if (err && err.name === "NotAllowedError" && !node.muted) {
+              node._quiet = true; node.muted = true; hooks.soundNotice();
+              node.play().catch(() => {});
+            }
+          });
+        }
       } else {
         frame.style.setProperty("--ar", ratio(asset));
         node = el("img", { src: asset.src, alt: item.title || "Work sample", decoding: "async" });
@@ -575,6 +590,7 @@
       hooks.soundNotice(false);
       closeTimer = setTimeout(() => {
         root.hidden = true;
+        releaseVideos(stage);
         stage.textContent = ""; // stops YouTube / video playback
         strip.textContent = "";
         doc.classList.remove("lock");
