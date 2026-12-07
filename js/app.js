@@ -741,7 +741,10 @@
 
     // Order set in the admin panel is used as-is. Otherwise `hero` picks which pieces come first
     // and the rest alternate stills and videos. Every visible item is on the wheel.
-    let ordered = interleave(items);
+    // Fresh random mix on every load; interleave keeps videos evenly spread.
+    const shuffled = items.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+    let ordered = interleave(shuffled);
     if (data.order !== "manual") {
       const first = (data.hero || []).map((id) => byId.get(id)).filter(Boolean);
       const firstSet = new Set(first);
