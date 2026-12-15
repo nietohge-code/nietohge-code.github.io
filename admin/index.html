@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin — Portafolio</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: "Bricolage"; src: url("/fonts/bricolage-latin.ttf") format("truetype"); font-weight: 200 800; font-stretch: 75% 100%; }
+:root {
+  --bg: #000; --raise: #121212; --raise2: #1b1b1b; --ink: #eee8dc; --muted: #8c877d;
+  --line: rgba(238,232,220,.14); --accent: #eee8dc; --warn: #f2b84b; --ok: #7fd18b;
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Bricolage", system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+header { position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.86); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line); padding: 14px 24px; display: grid; gap: 12px; }
+.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 22px; font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; margin: 0; }
+.count { color: var(--muted); }
+.count b { color: var(--ink); font-weight: 600; }
+.spacer { flex: 1; }
+.btn { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 8px 16px; white-space: nowrap; text-decoration: none; color: var(--ink); }
+.btn:hover { background: var(--raise2); }
+.btn.primary { background: var(--ink); color: #000; border-color: var(--ink); font-weight: 600; }
+.btn.primary:disabled { background: transparent; color: var(--muted); border-color: var(--line); cursor: default; }
+.dirty { color: var(--warn); font-size: 13px; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #000; }
+input[type=search] { background: var(--raise); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; min-width: 220px; }
+.hintline { color: var(--muted); font-size: 12.5px; }
+
+main { padding: 20px 24px 80px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.card { position: relative; background: var(--raise); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  transition: opacity .2s var(--ease), transform .2s var(--ease), border-color .2s; }
+.card.off { opacity: .42; }
+.card.off:hover { opacity: .8; }
+.card.dragging { opacity: .25; }
+.card.drop-before { box-shadow: -4px 0 0 0 var(--ink); }
+.card.drop-after { box-shadow: 4px 0 0 0 var(--ink); }
+.thumb { position: relative; aspect-ratio: 4/5; background: #0a0a0a; cursor: pointer; display: block; width: 100%; border: 0; padding: 0; }
+.thumb img, .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.thumb video { opacity: 0; transition: opacity .2s; }
+.thumb:hover video { opacity: 1; }
+.badges { position: absolute; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.72); border: 1px solid var(--line); }
+.badge.warn { color: var(--warn); border-color: rgba(242,184,75,.5); }
+.badge.unl { background: #dfe9f5; color: #000; }
+.link-row { display: flex; gap: 8px; align-items: center; } .link-row input { flex: 1; font-size: 12.5px; }
+.badge.ai { background: #eee8dc; color: #000; }
+.badge.extra { color: #b9c7ff; border-color: rgba(185,199,255,.4); }
+.num { position: absolute; right: 8px; top: 8px; font-size: 11px; color: var(--muted); background: rgba(0,0,0,.72); padding: 2px 7px; border-radius: 999px; }
+.meta { padding: 10px 12px 12px; display: grid; gap: 8px; }
+.title { font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+.sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row { display: flex; align-items: center; gap: 8px; }
+.handle { cursor: grab; color: var(--muted); border: 0; background: none; padding: 4px; font-size: 16px; line-height: 1; }
+.handle:active { cursor: grabbing; }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 12.5px; color: var(--muted); }
+.switch input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: #333; position: relative; margin: 0; cursor: pointer; transition: background .2s; }
+.switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #999; transition: transform .2s var(--ease), background .2s; }
+.switch input:checked { background: var(--ok); }
+.switch input:checked::after { transform: translateX(16px); background: #000; }
+.switch input:checked + span { color: var(--ink); }
+.empty { color: var(--muted); padding: 60px 0; text-align: center; }
+
+/* editor */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 30; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: #0b0b0b; border-left: 1px solid var(--line);
+  transform: translateX(100%); transition: transform .28s var(--ease); z-index: 31; display: flex; flex-direction: column; }
+aside.open { transform: none; }
+.ed-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.ed-body { overflow: auto; padding: 18px; display: grid; gap: 14px; }
+.ed-preview { border-radius: 12px; overflow: hidden; background: #050505; max-height: 46vh; display: grid; place-items: center; }
+.ed-preview img, .ed-preview video { max-width: 100%; max-height: 46vh; display: block; }
+label.f { display: grid; gap: 6px; font-size: 12.5px; color: var(--muted); }
+label.f input, label.f textarea, label.f select { background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; color: var(--ink); font-size: 14px; }
+label.f textarea { min-height: 96px; resize: vertical; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.note { border: 1px solid rgba(242,184,75,.4); color: var(--warn); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+.gal { display: flex; gap: 6px; flex-wrap: wrap; }
+.gal img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--ink); color: #000; padding: 10px 18px;
+  border-radius: 999px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s var(--ease); z-index: 50; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.err { background: #ff6b6b; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Portafolio · Admin</h1>
+    <span class="count" id="count"></span>
+    <span class="spacer"></span>
+    <span class="dirty" id="dirty" hidden>Cambios sin guardar</span>
+    <a class="btn" href="/" target="_blank" rel="noopener">Ver sitio ↗</a>
+    <button class="btn primary" id="publish" title="Guarda tus cambios y los sube a nietohge-code.github.io">Guardar y publicar</button>
+  </div>
+  <div class="tools">
+    <div class="seg" id="fVis" role="group" aria-label="Visibilidad">
+      <button data-v="all" aria-pressed="true">Todas</button>
+      <button data-v="on" aria-pressed="false">Visibles</button>
+      <button data-v="off" aria-pressed="false">Ocultas</button>
+      <button data-v="extra" aria-pressed="false">De sobra</button>
+    </div>
+    <div class="seg" id="fCat" role="group" aria-label="Categoría">
+      <button data-v="all" aria-pressed="true">Todo</button>
+      <button data-v="graphic" aria-pressed="false">Diseño gráfico</button>
+      <button data-v="motion" aria-pressed="false">Motion &amp; video</button>
+    </div>
+    <div class="seg" id="fFmt" role="group" aria-label="Tamaño">
+      <button data-v="all" aria-pressed="true">Todos</button>
+      <button data-v="Story" aria-pressed="false">Story</button>
+      <button data-v="Feed" aria-pressed="false">Feed</button>
+      <button data-v="Horizontal" aria-pressed="false">Horizontal</button>
+    </div>
+    <div class="seg" id="fAi" role="group" aria-label="IA">
+      <button data-v="all" aria-pressed="true">Con y sin IA</button>
+      <button data-v="ai" aria-pressed="false">✦ Con IA</button>
+      <button data-v="noai" aria-pressed="false">Sin IA</button>
+    </div>
+    <input type="search" id="q" placeholder="Buscar título o cliente…" aria-label="Buscar">
+    <span class="spacer"></span>
+    <button class="btn" id="showAll">Mostrar las filtradas</button>
+    <button class="btn" id="hideAll">Ocultar las filtradas</button>
+    <button class="btn" id="autoOrder" title="Vuelve al orden automático (destacadas primero, alternando fotos y videos)">Orden automático</button>
+  </div>
+  <div class="hintline" id="hint">Interruptor = se ve o no en el sitio. Arrastra ⠿ para cambiar el orden. Clic en la imagen para editar textos. Ctrl+S guarda.</div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>No hay piezas con este filtro.</p>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside id="ed" aria-hidden="true" aria-label="Editar pieza">
+  <div class="ed-head">
+    <label class="switch"><input type="checkbox" id="edOn"><span>Visible en el sitio</span></label>
+    <label class="switch"><input type="checkbox" id="edAi"><span>✦ Hecho con IA</span></label>
+    <label class="switch" title="Se abre con su enlace pero no sale en la rueda del inicio"><input type="checkbox" id="edUnl"><span>🔗 Solo con enlace</span></label>
+    <span class="spacer"></span>
+    <button class="btn" id="edPrev" aria-label="Anterior">←</button>
+    <button class="btn" id="edNext" aria-label="Siguiente">→</button>
+    <button class="btn" id="edClose">Cerrar</button>
+  </div>
+  <div class="ed-body">
+    <div class="ed-preview" id="edPreview"></div>
+    <div class="note" id="edNote" hidden></div>
+    <div class="f">Enlace directo<div class="link-row"><input id="edLink" readonly><button class="btn" id="edCopy" type="button">Copiar enlace</button></div>
+      <div class="hintline" id="edLinkHint"></div></div>
+    <label class="f">Título<input id="edTitle"></label>
+    <div class="two">
+      <label class="f">Cliente<input id="edClient"></label>
+      <label class="f">Año<input id="edYear"></label>
+    </div>
+    <div class="two">
+      <label class="f">Rol<input id="edRole"></label>
+      <label class="f">Categoría<select id="edCat"><option value="graphic">Diseño gráfico</option><option value="motion">Motion &amp; video</option></select></label>
+    </div>
+    <label class="f">Herramientas (separadas por coma)<input id="edTools" placeholder="After Effects, Photoshop"></label>
+    <label class="f">Descripción (en inglés, se ve en el sitio)<textarea id="edDesc"></textarea></label>
+    <div><div class="hintline" style="margin-bottom:6px">Versiones dentro de la ficha</div><div class="gal" id="edGal"></div></div>
+  </div>
+</aside>
+<dialog id="keyDlg" style="max-width:460px;background:#111;color:#eee;border:1px solid #333;border-radius:10px;padding:20px">
+  <form method="dialog" id="keyForm">
+    <h2 style="margin:0 0 8px;font-size:16px">Llave de GitHub</h2>
+    <p class="hintline" style="margin:0 0 12px">Solo se pide una vez en este navegador. Créala en
+      <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#9cf">GitHub → Fine-grained token</a>:
+      repositorio <b>nietohge-code.github.io</b>, permiso <b>Contents: Read and write</b>.</p>
+    <input id="keyIn" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;padding:8px;background:#000;color:#eee;border:1px solid #444;border-radius:6px">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn primary" value="ok">Guardar llave</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  let data = null, items = [], order = "auto", dirty = false;
+  const filt = { vis: "all", cat: "all", fmt: "all", ai: "all", q: "" };
+  let edIndex = -1;
+
+  const media = (p) => (p ? "/" + p : "");
+  // Online mode (nietohge-code.github.io/admin/): reads and saves through the GitHub API with the
+  // owner's own token, kept only in this browser. Local mode keeps using tools/admin/server.py.
+  const ONLINE = !/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  const REPO = "nietohge-code/nietohge-code.github.io", API = "https://api.github.com/repos/" + REPO;
+  const DROP = ["note", "admin", "extra", "hidden", "path", "best_moment_sec", "kind", "pub"];
+  const EDITABLE = ["hidden", "ai", "unlisted", "title", "client", "year", "role", "description", "category", "tools"];
+  function askKey() {
+    return new Promise((ok) => {
+      const d = $("#keyDlg"); $("#keyIn").value = "";
+      d.onclose = () => { const v = $("#keyIn").value.trim(); if (v) localStorage.setItem("ghKey", v); ok(v); };
+      d.showModal();
+    });
+  }
+  async function gh(path, opt = {}) {
+    let key = localStorage.getItem("ghKey") || await askKey();
+    if (!key) throw new Error("Falta la llave de GitHub");
+    const res = await fetch(API + path, { ...opt, headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", ...(opt.headers || {}) } });
+    if (res.status === 401 || res.status === 403) { localStorage.removeItem("ghKey"); throw new Error("La llave no sirve o no tiene permiso. Recarga y pega otra."); }
+    if (!res.ok) throw new Error("GitHub " + res.status);
+    return opt.raw ? res.text() : res.json();
+  }
+  const b64 = (str) => { const by = new TextEncoder().encode(str); let bin = ""; for (const c of by) bin += String.fromCharCode(c); return btoa(bin); };
+  async function onlineLoad() {
+    const txt = await gh("/contents/admin/manifest.json?ref=main&t=" + Date.now(), { raw: true, headers: { Accept: "application/vnd.github.raw+json" } });
+    return JSON.parse(txt);
+  }
+  async function onlinePublish() {
+    const fresh = await onlineLoad(); // merge onto the latest copy, same rules as server.py
+    const byId = new Map(fresh.items.map((i) => [i.id, i]));
+    if (items.length !== byId.size || items.some((i) => !byId.has(i.id))) throw new Error("La lista cambió desde otro lado. Recarga la página.");
+    fresh.items = items.map((n) => {
+      const r = { ...byId.get(n.id) };
+      for (const k of EDITABLE) {
+        if (k === "hidden" || k === "ai" || k === "unlisted") { if (n[k]) r[k] = true; else delete r[k]; }
+        else if (k in n) r[k] = k === "tools" ? (Array.isArray(n.tools) ? n.tools.map((t) => String(t).trim()).filter(Boolean) : []) : String(n[k] ?? "").trim();
+      }
+      if (!r.hidden && !r.pub) r.hidden = true; // media not online yet: cannot be shown from here
+      r.admin = true; return r;
+    });
+    if (order === "manual") fresh.order = "manual"; else delete fresh.order;
+    const pub = Object.fromEntries(Object.entries(fresh).filter(([k]) => k !== "items"));
+    pub.items = fresh.items.filter((i) => !i.hidden).map((i) => Object.fromEntries(Object.entries(i).filter(([k]) => !DROP.includes(k))));
+    const ref = await gh("/git/ref/heads/main");
+    const head = await gh("/git/commits/" + ref.object.sha);
+    const tree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: head.tree.sha, tree: [
+      { path: "admin/manifest.json", mode: "100644", type: "blob", content: JSON.stringify(fresh, null, 1) },
+      { path: "assets/manifest.json", mode: "100644", type: "blob", content: JSON.stringify(pub) },
+    ] }) });
+    const c = await gh("/git/commits", { method: "POST", body: JSON.stringify({ message: "Update portfolio (online admin)", tree: tree.sha, parents: [ref.object.sha] }) });
+    await gh("/git/refs/heads/main", { method: "PATCH", body: JSON.stringify({ sha: c.sha }) });
+    return pub.items.length;
+  }
+  const thumbOf = (it) => media(it.poster || it.src);
+
+  function setDirty(v) {
+    dirty = v;
+    $("#publish").classList.toggle("dirty", v);
+    $("#dirty").hidden = !v;
+  }
+  function toast(msg, err) {
+    const t = $("#toast");
+    t.textContent = msg; t.classList.toggle("err", !!err); t.classList.add("show");
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+  function counts() {
+    const on = items.filter((i) => !i.hidden);
+    $("#count").innerHTML = `<b>${on.length}</b> visibles de ${items.length} · ` +
+      `${on.filter((i) => i.category === "graphic").length} diseño · ${on.filter((i) => i.category === "motion").length} motion` +
+      (order === "manual" ? " · orden manual" : " · orden automático");
+  }
+  function visible() {
+    const q = filt.q.toLowerCase();
+    return items.filter((i) =>
+      (filt.vis === "all" || (filt.vis === "on" && !i.hidden) || (filt.vis === "off" && i.hidden) || (filt.vis === "extra" && i.extra)) &&
+      (filt.cat === "all" || i.category === filt.cat) &&
+      (!filt.fmt || filt.fmt === "all" || fmtLabel(i) === filt.fmt) &&
+      (filt.ai === "all" || (filt.ai === "ai") === !!i.ai) &&
+      (!q || `${i.title} ${i.client} ${i.description}`.toLowerCase().includes(q)));
+  }
+
+  function card(it) {
+    const n = items.indexOf(it);
+    const c = document.createElement("article");
+    c.className = "card" + (it.hidden ? " off" : "");
+    c.dataset.id = it.id;
+    const badges = [];
+    badges.push(`<span class="badge">${it.category === "graphic" ? "Diseño" : "Motion"}</span>`);
+    badges.push(`<span class="badge">${fmtLabel(it)}</span>`);
+    if (it.unlisted) badges.push(`<span class="badge unl">🔗 Solo enlace</span>`);
+    if (it.ai) badges.push(`<span class="badge ai">✦ IA</span>`);
+    if (it.extra) badges.push(`<span class="badge extra">De sobra</span>`);
+    if (noteText(it.note)) badges.push(`<span class="badge warn" title="${esc(noteText(it.note))}">⚠ Revisar</span>`);
+    if (it.gallery) badges.push(`<span class="badge">+${it.gallery.length - 1}</span>`);
+    c.innerHTML = `
+      <button class="thumb" aria-label="Editar ${esc(it.title)}">
+        <img loading="lazy" src="${thumbOf(it)}" alt="">
+        ${it.type === "video" ? `<video muted loop playsinline preload="none" data-src="${media(it.src)}"></video>` : ""}
+        <span class="badges">${badges.join("")}</span><span class="num">${n + 1}</span>
+      </button>
+      <div class="meta">
+        <div class="title">${esc(it.title)}</div>
+        <div class="sub">${esc([it.client, it.year].filter(Boolean).join(" · ") || "—")}</div>
+        <div class="row">
+          <label class="switch"><input type="checkbox" ${it.hidden ? "" : "checked"}><span>${it.hidden ? "Oculta" : "Visible"}</span></label>
+          <span class="spacer"></span>
+          <button class="handle" draggable="true" title="Arrastra para mover" aria-label="Mover">⠿</button>
+        </div>
+      </div>`;
+    const sw = c.querySelector(".switch input");
+    sw.addEventListener("change", () => toggle(it, !sw.checked));
+    c.querySelector(".thumb").addEventListener("click", () => openEd(items.indexOf(it)));
+    const v = c.querySelector("video");
+    if (v) {
+      c.querySelector(".thumb").addEventListener("mouseenter", () => { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); });
+      c.querySelector(".thumb").addEventListener("mouseleave", () => v.pause());
+    }
+    dnd(c, it);
+    return c;
+  }
+  // turns the short internal note into a plain explanation of what to check
+  function noteText(n) {
+    if (!n || /^Spare/.test(n)) return "";
+    let m = n.match(/^From your Drive favourites \(([^)]+)\)(.*)$/);
+    if (m) return `Viene de tus favoritos del Drive (carpeta "${m[1]}"). El título, el cliente y la descripción los escribí yo mirando la pieza, sin saber el contexto real. Revisa que sean correctos y corrígelos si no${/AI/.test(m[2] + m[1]) ? "; también confirma que de verdad lleva elementos hechos con IA (por eso tiene la estrella ✦)" : ""}.`;
+    const map = {
+      "Might read as AI-generated": "Puede parecer hecha con IA. Si lo es, marca \"✦ Hecho con IA\"; si no, déjala así o reemplázala.",
+      "From a 'training sample' folder": "Estaba en una carpeta de muestras de capacitación. Confirma que es trabajo tuyo para un cliente y que puedes mostrarla.",
+      "Near-duplicate of the NIU Bosch piece": "Es casi igual a la pieza de NIU Bosch. Deja visible solo una de las dos.",
+      "3D render may not be yours": "El render 3D quizá no lo hiciste tú. Muéstrala solo si el 3D es tuyo o si la descripción aclara qué parte hiciste.",
+    };
+    let v = n.match(/^Version (\d+) of "(.*)" — split/);
+    if (v) return `Es la versión ${v[1]} del video "${v[2]}". Antes estaba escondida dentro de ese video; ahora puedes mostrarla por separado si te gusta.`;
+    let d = n.match(/^From your disks \((.*)\)$/);
+    if (d) return `Video nuevo encontrado en tus discos (carpeta "${d[1]}"). El título y la descripción los escribí yo mirando un cuadro del video: revisa que sean correctos antes de mostrarlo.`;
+    return map[n] || n;
+  }
+  function fmtLabel(it) { const r = it.width / it.height; return r < 0.7 ? "Story" : r <= 1.15 ? "Feed" : "Horizontal"; }
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+  function render() {
+    const g = $("#grid");
+    const list = visible();
+    g.replaceChildren(...list.map(card));
+    $("#empty").hidden = list.length > 0;
+    counts();
+  }
+
+  function toggle(it, hidden) {
+    if (ONLINE && !hidden && !it.pub) {
+      toast("Esta pieza aún no tiene sus videos en la web. Para mostrarla, publícala una vez desde la PC.", true);
+      render(); return;
+    }
+    it.hidden = hidden;
+    setDirty(true);
+    const c = document.querySelector(`.card[data-id="${CSS.escape(it.id)}"]`);
+    if (c) {
+      c.classList.toggle("off", hidden);
+      c.querySelector(".switch input").checked = !hidden;
+      c.querySelector(".switch span").textContent = hidden ? "Oculta" : "Visible";
+    }
+    if (edIndex >= 0 && items[edIndex] === it) { $("#edOn").checked = !hidden; linkInfo(it); }
+    counts();
+  }
+
+  // drag to reorder (moves within the full list, relative to the card dropped on)
+  let dragId = null;
+  function dnd(c, it) {
+    const h = c.querySelector(".handle");
+    h.addEventListener("dragstart", (e) => {
+      dragId = it.id; c.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", it.id);
+      e.dataTransfer.setDragImage(c, 40, 40);
+    });
+    h.addEventListener("dragend", () => { dragId = null; c.classList.remove("dragging"); clearDrop(); });
+    c.addEventListener("dragover", (e) => {
+      if (!dragId || dragId === it.id) return;
+      e.preventDefault();
+      const r = c.getBoundingClientRect();
+      const after = e.clientX > r.left + r.width / 2;
+      clearDrop(); c.classList.add(after ? "drop-after" : "drop-before");
+    });
+    c.addEventListener("drop", (e) => {
+      if (!dragId || dragId === it.id) return;
+      e.preventDefault();
+      const after = c.classList.contains("drop-after");
+      const from = items.findIndex((i) => i.id === dragId);
+      const [moved] = items.splice(from, 1);
+      let to = items.indexOf(it) + (after ? 1 : 0);
+      items.splice(to, 0, moved);
+      order = "manual"; setDirty(true); render();
+    });
+  }
+  const clearDrop = () => document.querySelectorAll(".drop-before,.drop-after").forEach((n) => n.classList.remove("drop-before", "drop-after"));
+
+  // editor
+  const F = { title: "#edTitle", client: "#edClient", year: "#edYear", role: "#edRole", description: "#edDesc" };
+  function openEd(i) {
+    edIndex = i;
+    const it = items[i];
+    $("#edOn").checked = !it.hidden;
+    $("#edAi").checked = !!it.ai;
+    $("#edUnl").checked = !!it.unlisted;
+    linkInfo(it);
+    for (const [k, s] of Object.entries(F)) $(s).value = it[k] || "";
+    $("#edCat").value = it.category;
+    $("#edTools").value = (it.tools || []).join(", ");
+    const note = noteText(it.note);
+    $("#edNote").hidden = !note; $("#edNote").textContent = note ? "⚠ " + note : "";
+    const p = $("#edPreview");
+    p.innerHTML = it.type === "video"
+      ? `<video src="${media(it.full || it.src)}" poster="${media(it.poster)}" controls muted autoplay loop playsinline></video>`
+      : `<img src="${media(it.src)}" alt="">`;
+    $("#edGal").innerHTML = (it.gallery || []).slice(1).map((g) => `<img src="${media(g.poster || g.src)}" alt="">`).join("") || '<span class="hintline">Ninguna</span>';
+    $("#ed").classList.add("open"); $("#scrim").classList.add("open"); $("#ed").setAttribute("aria-hidden", "false");
+    $("#edTitle").focus({ preventScroll: true });
+  }
+  function closeEd() {
+    $("#edPreview").innerHTML = "";
+    $("#ed").classList.remove("open"); $("#scrim").classList.remove("open"); $("#ed").setAttribute("aria-hidden", "true");
+    edIndex = -1; render();
+  }
+  for (const [k, s] of Object.entries(F)) $(s).addEventListener("input", (e) => { items[edIndex][k] = e.target.value; setDirty(true); });
+  $("#edCat").addEventListener("change", (e) => { items[edIndex].category = e.target.value; setDirty(true); });
+  $("#edTools").addEventListener("input", (e) => { items[edIndex].tools = e.target.value.split(",").map((t) => t.trim()).filter(Boolean); setDirty(true); });
+  $("#edOn").addEventListener("change", (e) => toggle(items[edIndex], !e.target.checked));
+  $("#edAi").addEventListener("change", (e) => { items[edIndex].ai = e.target.checked; setDirty(true); });
+  function linkInfo(it) {
+    $("#edLink").value = "https://nietohge-code.github.io/#work/" + encodeURIComponent(it.id);
+    $("#edLinkHint").textContent = it.hidden
+      ? "Está oculta: el enlace no funciona. Actívala como visible (y marca \"Solo con enlace\" si no la quieres en la rueda)."
+      : it.unlisted ? "Funciona con el enlace; no sale en la rueda. Recuerda Guardar y publicar."
+      : "Funciona con el enlace y además sale en la rueda.";
+  }
+  $("#edUnl").addEventListener("change", (e) => {
+    const it = items[edIndex]; it.unlisted = e.target.checked;
+    if (it.unlisted && it.hidden) toggle(it, false);
+    linkInfo(it); setDirty(true); render();
+  });
+  $("#edCopy").addEventListener("click", async () => {
+    const v = $("#edLink").value;
+    try { await navigator.clipboard.writeText(v); } catch { $("#edLink").select(); document.execCommand("copy"); }
+    toast("Enlace copiado");
+  });
+  $("#edClose").addEventListener("click", closeEd);
+  $("#scrim").addEventListener("click", closeEd);
+  const step = (d) => { const l = visible(); const k = l.indexOf(items[edIndex]); const nx = l[(k + d + l.length) % l.length]; if (nx) openEd(items.indexOf(nx)); };
+  $("#edPrev").addEventListener("click", () => step(-1));
+  $("#edNext").addEventListener("click", () => step(1));
+
+  // toolbar
+  function seg(id, key) {
+    const bs = [...document.querySelectorAll(`#${id} button`)];
+    bs.forEach((b) => b.addEventListener("click", () => {
+      bs.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      filt[key] = b.dataset.v; render();
+    }));
+  }
+  seg("fVis", "vis"); seg("fCat", "cat"); seg("fFmt", "fmt"); seg("fAi", "ai");
+  $("#q").addEventListener("input", (e) => { filt.q = e.target.value.trim(); render(); });
+  $("#showAll").addEventListener("click", () => { visible().forEach((i) => { if (!ONLINE || i.pub) i.hidden = false; }); setDirty(true); render(); });
+  $("#hideAll").addEventListener("click", () => {
+    const l = visible();
+    if (l.length > 10 && !confirm(`¿Ocultar ${l.length} piezas?`)) return;
+    l.forEach((i) => (i.hidden = true)); setDirty(true); render();
+  });
+  // Same order the site uses when nothing was arranged by hand: featured first, then stills and
+  // videos alternating. Hidden pieces go to the end.
+  function autoSort(list) {
+    const on = list.filter((i) => !i.hidden), off = list.filter((i) => i.hidden);
+    const byId = new Map(on.map((i) => [i.id, i]));
+    const first = (data.hero || []).map((id) => byId.get(id)).filter(Boolean);
+    const rest = on.filter((i) => !first.includes(i));
+    const img = rest.filter((i) => i.type !== "video"), vid = rest.filter((i) => i.type === "video");
+    const mix = []; let a = 0, b = 0, turn = img.length >= vid.length ? 0 : 1;
+    while (a < img.length || b < vid.length) {
+      if ((turn === 0 && a < img.length) || b >= vid.length) mix.push(img[a++]); else mix.push(vid[b++]);
+      turn ^= 1;
+    }
+    return [...first, ...mix, ...off];
+  }
+  $("#autoOrder").addEventListener("click", () => { order = "auto"; items = autoSort(items); setDirty(true); render(); toast("Orden automático: destacadas primero, alternando fotos y videos"); });
+
+  async function save() {
+    if (!dirty) return;
+    if (ONLINE) {
+      try { const n = await onlinePublish(); setDirty(false); toast(`Publicado · ${n} piezas visibles · la página se actualiza en ~1 min`); }
+      catch (e) { toast("No se pudo publicar: " + e.message, true); }
+      return;
+    }
+    try {
+      const res = await fetch("/api/manifest", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order, items: items.map(({ id, hidden, ai, unlisted, title, client, year, role, description, category, tools }) =>
+          ({ id, hidden: !!hidden, ai: !!ai, unlisted: !!unlisted, title, client, year, role, description, category, tools })) }) });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || res.status);
+      setDirty(false);
+      toast(`Guardado · ${j.shown} piezas visibles en el sitio`);
+    } catch (e) {
+      toast("No se pudo guardar: " + e.message, true);
+    }
+  }
+  $("#publish").addEventListener("click", async () => {
+    const b = $("#publish");
+    if (ONLINE) {
+      if (!dirty) return toast("No había cambios nuevos para publicar");
+      b.disabled = true; b.textContent = "Publicando…";
+      await save(); b.disabled = false; b.textContent = "Guardar y publicar"; return;
+    }
+    if (dirty) await save();
+    if (dirty) return;
+    b.disabled = true; b.textContent = "Publicando…";
+    try {
+      const res = await fetch("/api/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.output || j.error || res.status);
+      toast(/Nothing changed/.test(j.output) ? "No había cambios nuevos para publicar"
+        : "Publicado · la página se actualiza en ~1 min (Ctrl+F5)");
+    } catch (e) { toast("No se pudo publicar: " + e.message, true); }
+    b.disabled = false; b.textContent = "Guardar y publicar";
+  });
+  addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); $("#publish").click(); }
+    if (e.key === "Escape" && edIndex >= 0) closeEd();
+  });
+  addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  (async () => {
+    try {
+      data = ONLINE ? await onlineLoad() : await (await fetch("/api/manifest")).json();
+      order = data.order === "manual" ? "manual" : "auto";
+      items = order === "manual" ? data.items : autoSort(data.items);
+      render();
+    } catch (e) {
+      $("#grid").innerHTML = `<p class="empty">No se pudo leer el portafolio. ${ONLINE ? "Revisa tu llave de GitHub y recarga." : "¿Está abierto el servidor del admin?"}</p>`;
+    }
+  })();
+})();
+</script>
+</body>
+</html>
