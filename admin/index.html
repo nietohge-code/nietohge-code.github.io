@@ -210,7 +210,8 @@ label.f textarea { min-height: 96px; resize: vertical; }
     let key = localStorage.getItem("ghKey") || await askKey();
     if (!key) throw new Error("Falta la llave de GitHub");
     const res = await fetch(API + path, { ...opt, headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json", ...(opt.headers || {}) } });
-    if (res.status === 401 || res.status === 403) { localStorage.removeItem("ghKey"); throw new Error("La llave no sirve o no tiene permiso. Recarga y pega otra."); }
+    if (res.status === 401) { localStorage.removeItem("ghKey"); throw new Error("La llave no sirve o venció. Recarga y pega otra."); }
+    if (res.status === 403 || res.status === 404) throw new Error("La llave no tiene permiso para escribir. En GitHub edita la llave: Contents → Read and write.");
     if (!res.ok) throw new Error("GitHub " + res.status);
     return opt.raw ? res.text() : res.json();
   }
